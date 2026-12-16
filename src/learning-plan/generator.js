@@ -3,7 +3,7 @@
  */
 import { getAllHistory, extractTopic } from '../storage/history.js';
 import { getSettings } from '../storage/settings.js';
-import { ZEN_BASE_URL } from '../config/models.js';
+import { resolveFreeConfig, getFreeFallbackConfigs } from '../config/free-providers.js';
 import { getUnifiedCoachPrompt, DEFAULT_PERSONA_KEY } from '../coach/personas.js';
 import { streamChatCompletion } from '../lib/stream-fetcher.js';
 import { stageAnalyzer, getStageLabel } from './stage-analyzer.js';
@@ -190,9 +190,8 @@ AtCoder abc283_d — 栈 (CF 1000)
     }
     return {
       ...baseConfig,
-      baseURL: ZEN_BASE_URL,
-      model: settings.freeModel || 'big-pickle',
-      apiKey: settings.zenApiKey || ''
+      ...resolveFreeConfig(settings),
+      fallbacks: getFreeFallbackConfigs(settings)
     };
   }
 

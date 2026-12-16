@@ -22,4 +22,4 @@ ClientID:   xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 productID:  xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 ```
 
-⚠️ 提示：ApiKey 等同密码，只发在本地对话里，勿贴公开场合。收到后我即传 `OJBetter-v1.8.0.zip` → 触发发布 → 轮询状态到「In review」。
+⚠️ 提示：ApiKey 等同密码，只发在本地对话里，勿贴公开场合。收到后我即传 `OJBetter-v1.9.0.zip` → 触发发布 → 轮询状态到「In review」。

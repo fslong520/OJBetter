@@ -51,7 +51,7 @@ OJBetter 的做法不一样。它不是答题机，是一个嵌入了系统化�
 
 ## 配置和隐私
 
-默认模型免费，用 OpenCode Zen，不需要 API Key，不用绑卡，装好即用。也支持自定义 OpenAI 兼容接口。
+默认模型免费，内置 OpenRouter / Agnes 免费通道，不需要自备 API Key，装好即用。也支持自定义 OpenAI 兼容接口。
 
 所有对话数据存在本地 chrome.storage，不上传服务器。MIT 开源，代码全公开。
 

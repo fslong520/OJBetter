@@ -6,8 +6,8 @@
  */
 import { getKnowledgeAggregates, getKnowledgeStats, saveStageAnalysis, getStageAnalysis, getAllKnowledgeRecords } from '../storage/knowledgeGraph.js';
 import { getSettings } from '../storage/settings.js';
-import { ZEN_BASE_URL } from '../config/models.js';
-import { ZEN_SESSION_HEADER } from '../config/zen-session.js';
+import { resolveFreeConfig, getFreeFallbackConfigs } from '../config/free-providers.js';
+import { fetchChatCompletion } from '../lib/nonstream-fetch.js';
 
 const CACHE_TTL = 6 * 60 * 60 * 1000; // 6 小时
 const MIN_RECORDS = 3;
@@ -177,36 +177,10 @@ ${codeAnalysisText}
       { role: 'user', content: userPrompt }
     ];
 
-    const url = `${config.baseURL}/chat/completions`;
-    const headers = {
-      'Content-Type': 'application/json',
-      'User-Agent': 'OJBetter/1.1.3 (Chrome Extension)',
-      ...ZEN_SESSION_HEADER
-    };
-    if (config.apiKey) {
-      headers['Authorization'] = `Bearer ${config.apiKey}`;
-    }
-
-    const body = {
-      model: config.model,
-      messages,
-      stream: false,
+    const data = await fetchChatCompletion(config, messages, {
       temperature: 0.1,
-      max_tokens: 800
-    };
-
-    const response = await fetch(url, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(body)
+      maxTokens: 800
     });
-
-    if (!response.ok) {
-      const err = await response.json().catch(() => ({}));
-      throw new Error(err.error?.message || `HTTP ${response.status}`);
-    }
-
-    const data = await response.json();
     const content = data.choices?.[0]?.message?.content || '';
 
     return this._parseAnalysis(content);
@@ -274,9 +248,8 @@ ${codeAnalysisText}
 
     return {
       ...baseConfig,
-      baseURL: ZEN_BASE_URL,
-      model: settings.freeModel || 'big-pickle',
-      apiKey: settings.zenApiKey || ''
+      ...resolveFreeConfig(settings),
+      fallbacks: getFreeFallbackConfigs(settings)
     };
   }
 }

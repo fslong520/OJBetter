@@ -4,8 +4,8 @@
  */
 
 import { getSettings } from '../storage/settings.js';
-import { ZEN_BASE_URL } from '../config/models.js';
-import { ZEN_SESSION_HEADER } from '../config/zen-session.js';
+import { resolveFreeConfig, getFreeFallbackConfigs } from '../config/free-providers.js';
+import { fetchChatCompletion } from '../lib/nonstream-fetch.js';
 
 async function _getConfig() {
   const settings = await getSettings();
@@ -23,12 +23,11 @@ async function _getConfig() {
       apiKey: settings.customApiKey || ''
     };
   }
-  return {
-    ...baseConfig,
-    baseURL: ZEN_BASE_URL,
-    model: settings.freeModel || 'big-pickle',
-    apiKey: settings.zenApiKey || ''
-  };
+    return {
+      ...baseConfig,
+      ...resolveFreeConfig(settings),
+      fallbacks: getFreeFallbackConfigs(settings)
+    };
 }
 
 /** Build a compact conversation log from chatHistory (last ~6 rounds) */
@@ -140,32 +139,16 @@ hintLevel = ${hintLevel}（1=仅思路, 2=流程图, 3=伪代码）
       { role: 'user', content: userPrompt }
     ];
 
-    const url = `${config.baseURL}/chat/completions`;
-    const headers = {
-      'Content-Type': 'application/json',
-      'User-Agent': 'OJBetter/1.1.3 (Chrome Extension)',
-      ...ZEN_SESSION_HEADER
-    };
-    if (config.apiKey) headers['Authorization'] = `Bearer ${config.apiKey}`;
-
-    const body = {
-      model: config.model,
-      messages,
-      stream: false,
-      temperature: config.temperature,
-      max_tokens: config.maxTokens
-    };
-    if (config.topP !== undefined && config.topP < 1.0) body.top_p = config.topP;
-
-    const response = await fetch(url, {
-      method: 'POST', headers, body: JSON.stringify(body)
-    });
-
-    if (!response.ok) {
+    let data;
+    try {
+      data = await fetchChatCompletion(config, messages, {
+        temperature: config.temperature,
+        maxTokens: config.maxTokens,
+        topP: config.topP
+      });
+    } catch (_) {
       return _defaultResult();
     }
-
-    const data = await response.json();
     const content = data.choices?.[0]?.message?.content || '';
     const parsed = _parseJSON(content);
 

@@ -1,15 +1,15 @@
 Edge / Chrome 扩展商店认证说明。每次提交审核时，将下文粘贴到 Notes for Certification 栏。
 
 ----- 认证说明 -----
-名称：OJBetter（渐进式 AI 编程助教） 版本：1.8.0
+名称：OJBetter（渐进式 AI 编程助教） 版本：1.9.0
 说明：面向 8-16 岁信奥赛学生的 AI 编程教练。不直接给答案，四种人格可选（老周/小满/老梗/阿锐），AI 根据学生回复动态调整教学。
 
 附带功能：一键翻译（英/日题目转中文 Markdown）、朋友式头脑风暴（抬杠/联想/变着玩）、学习报告导出（PDF/Markdown）、语音播报、图片上传、历史记录与学习计划。支持 70+ OJ 平台（洛谷、Codeforces、AtCoder 等）。
 
------ v1.8.0 变更 -----
-1. 修复 OpenCode Zen 网关新增会话头校验导致的 400 错误（"free tier can only be used in OpenCode"）：全部 5 处请求点自动携带 x-opencode-session 会话标识头
-2. 新增 src/config/zen-session.js 统一会话标识生成
-3. 设置页模型列表拉取与逐模型探针同样补头，免费模型可用性探测恢复正常
+----- 免费通道（OpenRouter / Agnes）-----
+1. 免费模型支持 OpenRouter（默认 recursive/flint-v1.1:free）与 Agnes（agnes-3.0-flash），请求以 Authorization: Bearer 鉴权，Key 由扩展内置（用户可在设置页覆盖），可在设置里切换通道与模型
+2. 主通道在输出任何内容前失败时自动换到另一个配了 Key 的通道；流式与非流式请求都支持
+3. 旧版 OpenCode Zen / 单通道设置自动迁移；401/429 给出可读中文提示
 
 ----- 测试步骤 -----
 测试一（核心教学）：
@@ -32,8 +32,8 @@ Edge / Chrome 扩展商店认证说明。每次提交审核时，将下文粘贴
 其他测试站（均免登录）：https://codeforces.com/problemset/problem/4/A  https://www.luogu.com.cn/problem/P1001
 
 ----- 测试用 API 说明 -----
-默认使用 OpenCode Zen 免费模型，无需 API Key，安装即用。
-模型列表从 https://opencode.ai/zen/v1/models 实时拉取并逐个实测，仅展示可用模型。
+默认使用内置免费通道（OpenRouter / Agnes），已内置免费 Key，安装即用。
+模型列表来自内置通道目录，可在设置页切换。
 
 若免费模型不可用，请在设置中配置测试 API：
   API: https://api.deepseek.com  模型: deepseek-v4-flash  Key：（见本地密钥库，勿入库）

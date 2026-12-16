@@ -1,7 +1,7 @@
 # OJBetter Chrome 网上应用店上架物料
 
 > 生成日期：2026-06-03
-> 扩展版本：v1.1.3
+> 扩展版本：v1.9.0
 > 项目主页：https://github.com/fslong520/OJBetter
 
 ---
@@ -16,7 +16,7 @@
 | 类别 | Developer Tools / Education |
 | 语言 | 中文（简体） |
 | 主页 | https://github.com/fslong520/OJBetter |
-| 版本号 | 1.1.3 |
+| 版本号 | 1.9.0 |
 | Manifest 版本 | MV3 |
 | 尺寸 | 113KB (ZIP) |
 
@@ -96,7 +96,7 @@ OJBetter 是一款面向 8-16 岁信奥赛学生（CSP/NOI/GESP）的 Chrome 扩
 - AI 流式输出，思考过程与回答实时显示
 - Storage 流式传输架构，告别端口断开问题
 - 自动捕获 OJ 页面题目，零操作启动
-- 支持 OpenCode Zen 免费模型 / 自定义 OpenAI 兼容 API
+- 支持 OpenRouter / Agnes 免费模型 / 自定义 OpenAI 兼容 API
 - 快捷键 Ctrl+Shift+H 快速开关面板
 
 #### 适用平台
@@ -224,7 +224,7 @@ Chrome Web Store 要求以下推广图片：
 
 本扩展的核心功能是与 AI 进行编程学习对话。对话内容（包括您输入的文字、上传的图片）将：
 
-- 发送至您配置的 AI API 服务（默认：OpenCode Zen API）进行处理
+- 发送至您配置的 AI API 服务（默认：OpenRouter / Agnes 免费模型接口）进行处理
 - 存储在您浏览器的本地存储（`chrome.storage.local`）中，用于历史记录功能
 - **不会**传输至任何第三方服务器（除您配置的 AI API 服务外）
 - **不会**用于任何训练目的
@@ -258,7 +258,7 @@ Chrome Web Store 要求以下推广图片：
 
 #### 5. 第三方服务
 
-本扩展默认使用 OpenCode Zen API 作为 AI 服务提供商。您可以在设置中更改为自定义 API。请查阅对应服务提供商的隐私政策以了解其数据处理方式。
+本扩展默认使用 OpenRouter / Agnes 等免费模型服务商。您可以在设置中更改为自定义 API。请查阅对应服务提供商的隐私政策以了解其数据处理方式。
 
 #### 6. 数据存储
 
@@ -323,7 +323,7 @@ Chrome Web Store 要求以下推广图片：
 - [ ] 注册 Chrome Web Store 开发者账号（一次性费用 $5 USD）
   - 访问 https://chrome.google.com/webstore/devconsole/register
   - 使用 Google 账号登录并支付 $5 注册费
-- [ ] 准备好 ZIP 包：`OJBetter-v1.1.3-store.zip`（已存在项目根目录，113KB）
+- [ ] 准备好 ZIP 包：`OJBetter-v1.9.0.zip`
   - 如需重新打包：压缩 `manifest.json`、`icons/`、`sidepanel/`、`src/`、`settings/`、`popup/`、`_locales/` 目录
 
 ### 图片素材
@@ -406,7 +406,7 @@ Chrome Web Store 要求以下推广图片：
 ## 附录 C：常见问题
 
 **Q: 扩展是免费的吗？**
-A: 是的，完全免费。默认使用 OpenCode Zen 免费模型，无需 API Key。
+A: 是的，完全免费。默认使用内置免费模型通道，已内置免费 Key。
 
 **Q: 扩展会收集学生的数据吗？**
 A: 不会。所有数据仅在本地存储，详见隐私政策。

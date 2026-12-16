@@ -1,6 +1,6 @@
 # OJBetter — Microsoft Edge Add-ons 上架物料卡
 
-> 生成日期：2026-09-08 · 版本：v1.8.0 · 配合 `docs/chrome-web-store-submission.md` 使用（详细描述直接复用其第二节）
+> 生成日期：2026-12-16 · 版本：v1.9.0 · 配合 `docs/chrome-web-store-submission.md` 使用（详细描述直接复用其第二节）
 
 ---
 
@@ -10,7 +10,7 @@
 2. Edge 开发者账号在 **Microsoft Partner Center** 注册：
    https://partner.microsoft.com/dashboard/microsoftedge/overview
    需 Microsoft 账号；个人开发者免费（无需公司 D-U-N-S）。
-3. 包文件：项目根 `OJBetter-v1.8.0.zip`（约 468 KB，60 文件，MV3，Edge Chromium 原生兼容）。
+3. 包文件：项目根 `OJBetter-v1.9.0.zip`（MV3，Edge Chromium 原生兼容）。
 4. 兼容性已核：MV3 ✓ · `chrome.sidePanel` Edge 114+ ✓ · 无 Chrome 专属 API · `host_permissions: <all_urls>` 需在审核备注中说明用途（自动捕获 OJ 页面题目）。
 
 ## 二、Partner Center 表单字段对照
@@ -38,7 +38,7 @@ Edge 要求可公开访问的隐私政策页。建议在仓库根添加 `PRIVACY
 
 ## 五、审核备注（提交时贴给审核员）
 
-> 本扩展为开源教育工具（MIT），面向 8-16 岁信奥赛学生。`host_permissions: <all_urls>` 仅用于在用户主动访问的编程题库页面（洛谷/Codeforces/AtCoder 等）自动捕获题目文本供 AI 引导使用，不做任何背景数据收集。所有用户对话仅存本地浏览器（chrome.storage.local）。AI 功能调用用户自配或免费公共 API（opencode.ai），不传输个人信息。
+> 本扩展为开源教育工具（MIT），面向 8-16 岁信奥赛学生。`host_permissions: <all_urls>` 仅用于在用户主动访问的编程题库页面（洛谷/Codeforces/AtCoder 等）自动捕获题目文本供 AI 引导使用，不做任何背景数据收集。所有用户对话仅存本地浏览器（chrome.storage.local）。AI 功能调用用户自配或免费公共 API（OpenRouter / Agnes），不传输个人信息。
 
 ## 六、上架后：后续版本自动化（API v1.1）
 

@@ -18,3 +18,6 @@ package-lock.json
 *.zip
 *.crx
 *.pem
+
+# 本地免费通道凭据（含 API Key，切勿提交）
+src/config/free-provider.js

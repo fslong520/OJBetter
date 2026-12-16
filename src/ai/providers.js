@@ -1,11 +1,11 @@
 /**
  * AI 提示生成器 - 渐进式提示 + 流式输出 + 翻译
  */
-import { ZEN_BASE_URL } from '../config/models.js';
-import { ZEN_SESSION_HEADER } from '../config/zen-session.js';
+import { resolveFreeConfig, getFreeFallbackConfigs } from '../config/free-providers.js';
 import { getSettings } from '../storage/settings.js';
 import { getUnifiedCoachPrompt, DEFAULT_PERSONA_KEY, getPersona, getHardenedPersona, augmentHistoryWithRedlineAnchors } from '../coach/personas.js';
 import { streamChatCompletion } from '../lib/stream-fetcher.js';
+import { fetchChatCompletion } from '../lib/nonstream-fetch.js';
 
 // ==================== 通用提示 ====================
 const KATEX_NOTE = `\n\n【⚠️渲染提示】题目内容中可能包含因 LaTeX/KaTeX 渲染导致的文本重复现象（例如同一个公式或文字出现了两次）。请自动识别并忽略这类重复内容，将其合并为一份进行理解，不要将其误认为是题目有两个不同的条件。`;
@@ -162,9 +162,8 @@ class HintGenerator {
     }
     return {
       ...baseConfig,
-      baseURL: ZEN_BASE_URL,
-      model: settings.freeModel || 'big-pickle',
-      apiKey: settings.zenApiKey || ''
+      ...resolveFreeConfig(settings),
+      fallbacks: getFreeFallbackConfigs(settings)
     };
   }
 
@@ -374,33 +373,13 @@ class HintGenerator {
       messages.push({ role: 'user', content: `## 对话记录\n${convText}` });
     }
 
-    // 直接非流式 fetch，避免 SSE/流式解析的兼容问题
-    const url = `${config.baseURL}/chat/completions`;
-    const headers = {
-      'Content-Type': 'application/json',
-      'User-Agent': 'OJBetter/1.1.3 (Chrome Extension)',
-      ...ZEN_SESSION_HEADER
-    };
-    if (config.apiKey) headers['Authorization'] = `Bearer ${config.apiKey}`;
-
-    const body = {
-      model: config.model,
-      messages,
-      stream: false,
-      temperature: 0.1,
-      max_tokens: config.maxTokens || 32768
-    };
-    if (config.topP !== undefined && config.topP < 1.0) body.top_p = config.topP;
-
+    // 非流式请求，免费通道失败时自动换下一个通道
     try {
-      const response = await fetch(url, {
-        method: 'POST', headers, body: JSON.stringify(body)
+      const data = await fetchChatCompletion(config, messages, {
+        temperature: 0.1,
+        maxTokens: config.maxTokens || 32768,
+        topP: config.topP
       });
-      if (!response.ok) {
-        const err = await response.json().catch(() => ({}));
-        throw new Error(err.error?.message || `HTTP ${response.status}`);
-      }
-      const data = await response.json();
       return data.choices?.[0]?.message?.content || '';
     } catch (e) {
       console.error('[OJBetter Analyze Error]', e);

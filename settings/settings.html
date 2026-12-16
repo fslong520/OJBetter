@@ -33,7 +33,7 @@
               <span class="mode-card">
                 <span class="mode-icon">🆓</span>
                 <span class="mode-title">免费模型</span>
-                <span class="mode-desc">OpenCode Zen 提供</span>
+                <span class="mode-desc">OpenRouter / Agnes 内置免费额度</span>
               </span>
             </label>
             <label class="mode-option" id="mode-custom-label">
@@ -56,13 +56,13 @@
               <select id="free-model-select">
                 <option value="">加载中...</option>
               </select>
-              <button id="refresh-models-btn" class="refresh-btn" title="重新拉取并验证模型列表">🔄</button>
+              <button id="refresh-models-btn" class="refresh-btn" title="重新加载模型列表">🔄</button>
             </div>
             <span id="models-status" class="form-hint"></span>
           </div>
           <div class="form-group">
-            <label for="free-api-key">API Key（可选）</label>
-            <input type="password" id="free-api-key" placeholder="留空即可，免费模型无需 Key">
+            <label for="free-api-key">API Key（可选，仅覆盖当前通道）</label>
+            <input type="password" id="free-api-key" placeholder="留空用所选通道内置 Key（仅需覆盖时填写）">
           </div>
           <button id="test-model-btn" class="test-btn">🔍 测试当前模型是否可用</button>
           <span id="test-status" class="form-hint"></span>
@@ -100,7 +100,7 @@
               <span class="toggle-slider"></span>
             </label>
           </div>
-          <p class="form-hint">部分模型支持思考过程展示，开启后可见 AI 的推理步骤（如 o1、big-pickle 等）</p>
+          <p class="form-hint">部分模型支持思考过程展示，开启后可见 AI 的推理步骤（如 agnes-3.0-flash 等）</p>
         </section>
 
         <section class="settings-section">
@@ -241,7 +241,7 @@
         <section class="settings-section">
           <h2>ℹ️ 关于</h2>
           <div class="about-info">
-            <p><strong>OJBetter</strong> v1.8.0</p>
+            <p><strong>OJBetter</strong> v1.9.0</p>
             <p>渐进式 AI 编程助教</p>
             <p class="form-hint">引导孩子独立思考，用流程图和伪代码启发编程思维。</p>
           </div>
@@ -256,6 +256,6 @@
     </div>
   </div>
 
-  <script src="settings.js"></script>
+  <script type="module" src="settings.js"></script>
 </body>
 </html>

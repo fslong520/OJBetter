@@ -2,28 +2,36 @@
  * Settings Page - 多标签式设置 + AI 高级参数配置
  */
 
-const ZEN_API = 'https://opencode.ai/zen/v1';
+import {
+  FREE_PROVIDERS,
+  FREE_DEFAULT_PROVIDER_ID,
+  FREE_DEFAULT_MODEL
+} from '../src/config/free-providers.js';
 
-// Zen 网关要求会话头（UUID），缺失报 400 MissingSessionID：
-// "Error from provider (Console): OpenCode's free tier can only be used in OpenCode"
-// 与 src/config/zen-session.js 同逻辑（本页为普通 script，无法 import）。
-const ZEN_SESSION_HEADER = (() => {
-  const hex = (n) =>
-    Array.from({ length: n }, () => Math.floor(Math.random() * 16).toString(16)).join('');
-  const id = (crypto?.randomUUID)
-    ? crypto.randomUUID()
-    : `${hex(8)}-${hex(4)}-4${hex(3)}-${hex(4)}-${hex(12)}`;
-  return { 'x-opencode-session': id };
-})();
+// 免费模型下拉选项，value 形如 providerId::modelId
+const FREE_MODEL_OPTIONS = FREE_PROVIDERS.flatMap((p) =>
+  p.models.map((m) => ({ id: `${p.id}::${m}`, name: `${p.label} · ${m}` }))
+);
+const FALLBACK_MODELS = FREE_MODEL_OPTIONS;
 
-/**
- * 兜底模型（仅 /models 接口完全不可用时用）。
- * 不要在这里写死 API 不存在的模型——opencode 模型会变，以服务器返回为准。
- * 动态加载优先：/models → 逐一实测 → 缓存。此处仅留一个已知可用的兜底。
- */
-const FALLBACK_MODELS = [
-  { id: 'big-pickle', name: 'Big Pickle' }
-];
+function parseModelValue(value) {
+  const raw = String(value || '');
+  const i = raw.indexOf('::');
+  if (i < 0) return { providerId: '', model: raw };
+  return { providerId: raw.slice(0, i), model: raw.slice(i + 2) };
+}
+
+function modelValue(providerId, model) {
+  return `${providerId}::${model}`;
+}
+
+function findProvider(id) {
+  return FREE_PROVIDERS.find((p) => p.id === id) || FREE_PROVIDERS[0];
+}
+
+// 当前各通道的用户覆盖 Key（按 providerId 分开存，避免把 A 通道的 Key 发给 B 通道）
+let savedFreeProviderKeys = {};
+let shownProviderId = '';
 
 // ==================== 初始化 ====================
 document.addEventListener('DOMContentLoaded', async () => {
@@ -67,8 +75,12 @@ async function loadSettings() {
     if (modeRadio) modeRadio.checked = true;
     toggleMode(mode);
 
-    // 免费模型
-    document.getElementById('free-api-key').value = s.zenApiKey || '';
+    // 免费模型：Key 输入框只回显当前通道的覆盖 Key，空=用该通道内置 Key
+    savedFreeProviderKeys = (s.freeProviderKeys && typeof s.freeProviderKeys === 'object')
+      ? { ...s.freeProviderKeys }
+      : {};
+    shownProviderId = s.freeProviderId || FREE_DEFAULT_PROVIDER_ID;
+    document.getElementById('free-api-key').value = savedFreeProviderKeys[shownProviderId] || '';
     
     // 自定义模型
     document.getElementById('custom-base-url').value = s.customBaseURL || '';
@@ -96,9 +108,11 @@ async function loadSettings() {
     // 语音列表在刷新时填充，但先尝试加载已保存的音色
     populateVoiceList(s.ttsVoice || '');
 
-    // 先用缓存/默认模型占位，fetchModels 会立即用实测列表填充
-    const models = s.cachedModels?.length ? s.cachedModels : FALLBACK_MODELS;
-    populateModelSelect(models, s.freeModel || 'big-pickle');
+    // 模型列表来自内置通道目录
+    populateModelSelect(FREE_MODEL_OPTIONS, modelValue(
+      s.freeProviderId || FREE_DEFAULT_PROVIDER_ID,
+      s.freeModel || FREE_DEFAULT_MODEL
+    ));
 
     // 滑块实时显示
     bindSliderEvents();
@@ -129,123 +143,23 @@ function bindSliderEvents() {
 }
 
 // ==================== 模型列表 ====================
+// ==================== 模型列表 ====================
 /**
- * 从 Zen API 拉取免费模型列表，逐个实测验证可用性，
- * 只有能正常返回的模型才展示给用户。
- * 
- * 为什么要实测：
- * /models 接口返回的模型中，不少带 "free" 标签的实际上已失效或不可用，
- * 如果全部列出来，用户选到不能用的模型会困惑。
- * 
- * 实测方式：对每个模型发一条最简单的 chat completion 请求（max_tokens=1），
- * 成功的留下，失败的剔除。
+ * 免费模型列表来自内置通道目录（OpenRouter / Agnes）。
+ * 每个通道的 Key 与可用模型都在本地配置里，不再逐个联网探测。
  */
-async function fetchModels() {
+function fetchModels() {
   const statusEl = document.getElementById('models-status');
-  const savedModel = document.getElementById('free-model-select').value || 'big-pickle';
-
-  statusEl.textContent = '正在获取模型列表...';
-  statusEl.style.color = '';
-
-  try {
-    // 1. 拉取模型列表
-    const resp = await fetch(`${ZEN_API}/models`, {
-      headers: { ...ZEN_SESSION_HEADER }
-    });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const data = await resp.json();
-    let rawModels = (data.data || []).map(m => ({ id: m.id, name: m.id }));
-      if (!rawModels.find(m => m.id === 'big-pickle')) {
-        rawModels.push({ id: 'big-pickle', name: 'Big Pickle' });
-      }
-
-    if (rawModels.length === 0) throw new Error('empty list');
-
-    // 2. 逐个实测
-    statusEl.textContent = `正在验证 ${rawModels.length} 个模型的可用性...`;
-    const results = await testModels(rawModels);
-
-    const working = results.filter(r => r.ok).map(r => r.model);
-    const failed  = results.filter(r => !r.ok).map(r => r.model.id);
-
-    if (working.length === 0) throw new Error('all models failed');
-
-    // Always include big-pickle as known-good default
-    if (!working.find(m => m.id === 'big-pickle')) {
-      working.unshift({ id: 'big-pickle', name: 'Big Pickle' });
-    }
-
-    // 3. 只展示能用的
-    populateModelSelect(working, working.some(m => m.id === savedModel) ? savedModel : working[0].id);
-
-    const failHint = failed.length > 0 ? `，${failed.length} 个不可用已剔除` : '';
-    statusEl.textContent = `✅ ${working.length} 个可用模型${failHint}`;
-    statusEl.style.color = '#10b981';
-
-    // 异步缓存
-    try {
-      const r = await chrome.runtime.sendMessage({ type: 'getSettings' });
-      await chrome.runtime.sendMessage({
-        type: 'saveSettings',
-        settings: { ...(r?.settings || {}), cachedModels: working }
-      });
-    } catch (_) {}
-
-  } catch (e) {
-    statusEl.textContent = '⚠️ 无法获取可用模型，使用本地缓存';
+  const select = document.getElementById('free-model-select');
+  const savedModel = select.value || modelValue(FREE_DEFAULT_PROVIDER_ID, FREE_DEFAULT_MODEL);
+  populateModelSelect(FREE_MODEL_OPTIONS, savedModel);
+  const missing = FREE_PROVIDERS.filter((p) => !p.apiKey).map((p) => p.label);
+  if (missing.length > 0) {
+    statusEl.textContent = `已加载 ${FREE_MODEL_OPTIONS.length} 个免费模型（${missing.join('、')} 未内置 Key：可在此下方填入，或写入 src/config/free-provider.js）`;
     statusEl.style.color = '#f59e0b';
-    try {
-      const r = await chrome.runtime.sendMessage({ type: 'getSettings' });
-      const s = r?.settings || {};
-      populateModelSelect(s.cachedModels?.length ? s.cachedModels : FALLBACK_MODELS, s.freeModel || 'big-pickle');
-    } catch (_) {
-      populateModelSelect(FALLBACK_MODELS, 'big-pickle');
-    }
-  }
-}
-
-/**
- * 并发测试一批模型，发一条最简单的 chat completion 验证是否可用。
- * 返回每个模型的测试结果。
- */
-async function testModels(models) {
-  const testPromises = models.map(model =>
-    testSingleModel(model).then(ok => ({ model, ok })).catch(() => ({ model, ok: false }))
-  );
-  // 全部并发，谁先完谁先报
-  return Promise.allSettled(testPromises).then(results =>
-    results.map(r => r.status === 'fulfilled' ? r.value : { model: null, ok: false })
-  );
-}
-
-/**
- * 测试单个模型：发一条 max_tokens=1 的请求，只要能正常返回就算通过。
- */
-async function testSingleModel(model) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10000); // 10 秒超时
-
-  try {
-    const resp = await fetch(`${ZEN_API}/chat/completions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...ZEN_SESSION_HEADER },
-      body: JSON.stringify({
-        model: model.id,
-        messages: [{ role: 'user', content: 'hi' }],
-        max_tokens: 1
-      }),
-      signal: controller.signal
-    });
-
-    if (!resp.ok) return false;
-
-    const data = await resp.json();
-    const reply = data?.choices?.[0]?.message?.content;
-    return reply !== undefined && reply !== null;
-  } catch {
-    return false;
-  } finally {
-    clearTimeout(timeout);
+  } else {
+    statusEl.textContent = `已加载 ${FREE_MODEL_OPTIONS.length} 个免费模型（OpenRouter / Agnes）`;
+    statusEl.style.color = '#10b981';
   }
 }
 
@@ -271,6 +185,15 @@ function bindEvents() {
   // 模型模式切换
   document.querySelectorAll('input[name="model-mode"]').forEach(radio => {
     radio.addEventListener('change', (e) => toggleMode(e.target.value));
+  });
+
+  // 切换通道时，Key 输入框跟着换成该通道的覆盖 Key（不跨通道沿用）
+  document.getElementById('free-model-select').addEventListener('change', (e) => {
+    const { providerId } = parseModelValue(e.target.value);
+    if (providerId && providerId !== shownProviderId) {
+      shownProviderId = providerId;
+      document.getElementById('free-api-key').value = savedFreeProviderKeys[providerId] || '';
+    }
   });
 
   // 保存按钮
@@ -308,14 +231,16 @@ function bindEvents() {
 // ==================== 测试模型 ====================
 async function testModel() {
   const statusEl = document.getElementById('test-status');
-  const model = document.getElementById('free-model-select').value;
-  const apiKey = document.getElementById('free-api-key').value.trim();
+  const { providerId, model } = parseModelValue(document.getElementById('free-model-select').value);
 
   if (!model) {
     statusEl.textContent = '⚠️ 请先选择一个模型';
     statusEl.style.color = '#f59e0b';
     return;
   }
+
+  const provider = findProvider(providerId);
+  const apiKey = document.getElementById('free-api-key').value.trim() || provider.apiKey || '';
 
   statusEl.textContent = '测试中...';
   statusEl.style.color = '';
@@ -324,7 +249,7 @@ async function testModel() {
     const headers = { 'Content-Type': 'application/json' };
     if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
 
-    const resp = await fetch(`${ZEN_API}/chat/completions`, {
+    const resp = await fetch(`${provider.baseURL}/chat/completions`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -398,18 +323,21 @@ async function testCustomModel() {
 // ==================== 保存设置 ====================
 async function saveSettings() {
   const mode = document.querySelector('input[name="model-mode"]:checked')?.value || 'free';
-
-  // Preserve existing cached models — don't overwrite with FALLBACK_MODELS
-  let existingCached = [];
-  try {
-    const r = await chrome.runtime.sendMessage({ type: 'getSettings' });
-    existingCached = r?.settings?.cachedModels || [];
-  } catch (_) {}
+  const { providerId, model } = parseModelValue(document.getElementById('free-model-select').value);
+  const targetProviderId = providerId || FREE_DEFAULT_PROVIDER_ID;
+  const freeKeyInput = document.getElementById('free-api-key').value.trim();
+  const nextFreeProviderKeys = { ...savedFreeProviderKeys };
+  if (freeKeyInput) nextFreeProviderKeys[targetProviderId] = freeKeyInput;
+  else delete nextFreeProviderKeys[targetProviderId];
 
   const settings = {
     modelMode: mode,
-    freeModel: document.getElementById('free-model-select').value,
-    zenApiKey: document.getElementById('free-api-key').value.trim(),
+    // 标记免费通道版本：缺了它下次 getSettings 会把这次保存当成旧版设置再迁移一次
+    freeProviderVersion: 'multi-1',
+    freeProviderId: targetProviderId,
+    freeModel: model || FREE_DEFAULT_MODEL,
+    // 覆盖 Key 按通道分别保存；该通道留空 = 用它的内置 Key
+    freeProviderKeys: nextFreeProviderKeys,
     customBaseURL: document.getElementById('custom-base-url').value.trim(),
     customModel: document.getElementById('custom-model').value.trim(),
     customApiKey: document.getElementById('custom-api-key').value.trim(),
@@ -425,13 +353,13 @@ async function saveSettings() {
     // 语音设置
     ttsEnabled: document.getElementById('tts-enabled').checked,
     ttsRate: parseFloat(document.getElementById('tts-rate').value),
-    ttsVoice: document.getElementById('tts-voice').value || '',
-    cachedModels: existingCached.length > 0 ? existingCached : FALLBACK_MODELS
+    ttsVoice: document.getElementById('tts-voice').value || ''
   };
 
   try {
     await chrome.runtime.sendMessage({ type: 'saveSettings', settings });
-    await chrome.storage.local.set({ tutor_settings: settings });
+    savedFreeProviderKeys = nextFreeProviderKeys;
+    shownProviderId = targetProviderId;
     setStatus('设置已保存 ✓', 'success');
   } catch (e) {
     setStatus('保存失败: ' + e.message, 'error');

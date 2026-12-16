@@ -9,6 +9,7 @@
 import { getUnifiedBrainstormPrompt } from './BrainstormPrompts.js';
 import { augmentHistoryWithRedlineAnchors } from '../coach/personas.js';
 import { getSettings } from '../storage/settings.js';
+import { resolveFreeConfig, getFreeFallbackConfigs } from '../config/free-providers.js';
 import { streamChatCompletion } from '../lib/stream-fetcher.js';
 
 const STORAGE_PREFIX = 'brain_';
@@ -226,9 +227,8 @@ export class BrainstormEngine {
     }
     return {
       ...baseConfig,
-      baseURL: 'https://opencode.ai/zen/v1',
-      model: settings.freeModel || 'big-pickle',
-      apiKey: settings.zenApiKey || ''
+      ...resolveFreeConfig(settings),
+      fallbacks: getFreeFallbackConfigs(settings)
     };
   }
 

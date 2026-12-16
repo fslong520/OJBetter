@@ -4,8 +4,8 @@
 
 **引导孩子独立思考，用流程图和伪代码启发编程思维**
 
-[![Chrome Extension](https://img.shields.io/badge/Chrome%20Extension-v1.8.0-green?style=flat-square)](https://github.com/fslong520/OJBetter)
-[![Edge Extension](https://img.shields.io/badge/Edge%20Extension-v1.8.0-blue?style=flat-square)](https://github.com/fslong520/OJBetter)
+[![Chrome Extension](https://img.shields.io/badge/Chrome%20Extension-v1.9.0-green?style=flat-square)](https://github.com/fslong520/OJBetter)
+[![Edge Extension](https://img.shields.io/badge/Edge%20Extension-v1.9.0-blue?style=flat-square)](https://github.com/fslong520/OJBetter)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)]()
 
 </div>
@@ -54,7 +54,7 @@ OJBetter 是一款 Chrome 扩展，作为渐进式 AI 编程助教，专为信�
 ### 📚 学习辅助
 - **历史记录**：保存所有提示记录，方便复习
 - **明日推荐**：根据学习情况推荐明日练习方向
-- **多模型支持**：OpenCode Zen 免费模型 / 自定义 OpenAI 兼容 API
+- **多模型支持**：OpenRouter / Agnes 免费模型 / 自定义 OpenAI 兼容 API
 
 ---
 
@@ -139,9 +139,9 @@ OJBetter 是一款 Chrome 扩展，作为渐进式 AI 编程助教，专为信�
 点击侧边栏右上角 **⚙️** 进入设置页面：
 
 ### 免费模型（默认）
-- **API 地址**：`https://opencode.ai/zen/v1`
-- **模型**：`big-pickle`（自动从 `/models` 拉取最新列表）
-- **无需 API Key**，零门槛使用
+- **内置通道**：OpenRouter（默认 `recursive/flint-v1.1:free`）、Agnes（`agnes-3.0-flash`），可在设置里切换
+- **已内置免费 Key**，零门槛使用；主通道失败且尚未输出内容时，自动换到另一个配了 Key 的通道
+- **Key 配置**：在本地 `src/config/free-provider.js`（已加入 `.gitignore` 不随公开仓库提交；克隆者请复制 `src/config/free-provider.example.js` 为 `src/config/free-provider.js` 并填入自己的 Key）
 
 ### 自定义 API
 - 支持任何 OpenAI 兼容的 API（如 OpenRouter、本地 Ollama 等）
@@ -243,5 +243,5 @@ MIT License - 自由使用、修改和分发。
 ---
 
 <div align="center">
-  <sub>由 🦉 小智 和 OpenCode AI 提供支持</sub>
+  <sub>由 🦉 小智 和 OpenRouter / Agnes 免费模型通道提供支持</sub>
 </div>

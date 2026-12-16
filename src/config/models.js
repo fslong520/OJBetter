@@ -1,15 +1,20 @@
 /**
  * API 配置
- * 免费模式：OpenCode Zen（openai 兼容 /chat/completions）
+ * 免费模式：OpenRouter / Agnes（内置 Key，可在设置切换）
  * 自定义模式：任意 OpenAI 兼容接口
  */
-
-const ZEN_BASE_URL = 'https://opencode.ai/zen/v1';
+import {
+  FREE_DEFAULT_MODEL,
+  FREE_BASE_URL,
+  FREE_DEFAULT_PROVIDER_ID
+} from './free-providers.js';
 
 const DEFAULT_API_CONFIG = {
   modelMode: 'free',
-  freeModel: 'big-pickle',
-  zenApiKey: '',
+  freeProviderVersion: 'multi-1',
+  freeProviderId: FREE_DEFAULT_PROVIDER_ID,
+  freeModel: FREE_DEFAULT_MODEL,
+  freeProviderKeys: {},
   customBaseURL: '',
   customModel: '',
   customApiKey: '',
@@ -21,4 +26,4 @@ const DEFAULT_API_CONFIG = {
   topP: 1.0                // Top-P 采样（可选）
 };
 
-export { DEFAULT_API_CONFIG, ZEN_BASE_URL };
+export { DEFAULT_API_CONFIG, FREE_BASE_URL, FREE_DEFAULT_MODEL };
